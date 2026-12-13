@@ -18,7 +18,7 @@
         <dependency>
             <groupId>com.github.nbauma109</groupId>
             <artifactId>cfr</artifactId>
-            <version>0.149</version>
+            <version>0.153</version>
         </dependency>
     </dependencies>
 

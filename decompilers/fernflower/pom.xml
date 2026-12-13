@@ -22,7 +22,7 @@
         <dependency>
             <groupId>com.jetbrains.intellij.java</groupId>
             <artifactId>java-decompiler-engine</artifactId>
-            <version>262.10968.63</version>
+            <version>263.8311.190</version>
         </dependency>
     </dependencies>
 
