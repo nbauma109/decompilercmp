@@ -118,22 +118,22 @@ public class Main {
         @Override public void endOfImportStatements() {}
         @Override public void startOfTypeDeclaration(String internalPath) {}
         @Override public void endOfTypeDeclaration() {}
-        @Override public void startOfAnnotationName() {}
-        @Override public void endOfAnnotationName() {}
-        @Override public void startOfOptionalPrefix() {}
-        @Override public void endOfOptionalPrefix() {}
-        @Override public void debugStartOfLayoutBlock() {}
-        @Override public void debugEndOfLayoutBlock() {}
-        @Override public void debugStartOfSeparatorLayoutBlock() {}
-        @Override public void debugEndOfSeparatorLayoutBlock(int min, int value, int max) {}
-        @Override public void debugStartOfStatementsBlockLayoutBlock() {}
-        @Override public void debugEndOfStatementsBlockLayoutBlock(int min, int value, int max) {}
-        @Override public void debugStartOfInstructionBlockLayoutBlock() {}
-        @Override public void debugEndOfInstructionBlockLayoutBlock() {}
-        @Override public void debugStartOfCommentDeprecatedLayoutBlock() {}
-        @Override public void debugEndOfCommentDeprecatedLayoutBlock() {}
-        @Override public void debugMarker(String marker) {}
-        @Override public void debugStartOfCaseBlockLayoutBlock() {}
-        @Override public void debugEndOfCaseBlockLayoutBlock() {}
+        public void startOfAnnotationName() {}
+        public void endOfAnnotationName() {}
+        public void startOfOptionalPrefix() {}
+        public void endOfOptionalPrefix() {}
+        public void debugStartOfLayoutBlock() {}
+        public void debugEndOfLayoutBlock() {}
+        public void debugStartOfSeparatorLayoutBlock() {}
+        public void debugEndOfSeparatorLayoutBlock(int min, int value, int max) {}
+        public void debugStartOfStatementsBlockLayoutBlock() {}
+        public void debugEndOfStatementsBlockLayoutBlock(int min, int value, int max) {}
+        public void debugStartOfInstructionBlockLayoutBlock() {}
+        public void debugEndOfInstructionBlockLayoutBlock() {}
+        public void debugStartOfCommentDeprecatedLayoutBlock() {}
+        public void debugEndOfCommentDeprecatedLayoutBlock() {}
+        public void debugMarker(String marker) {}
+        public void debugStartOfCaseBlockLayoutBlock() {}
+        public void debugEndOfCaseBlockLayoutBlock() {}
     }
 }
