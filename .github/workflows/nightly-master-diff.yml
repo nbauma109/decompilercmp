@@ -1,0 +1,134 @@
+name: Scheduled Release vs Master Differential Report
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    inputs:
+      decompiler:
+        description: 'Decompiler to benchmark (or "all")'
+        required: false
+        default: 'all'
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      decompilers: ${{ steps.list.outputs.decompilers }}
+      projects: ${{ steps.list.outputs.projects }}
+    steps:
+      - name: Set matrix lists
+        id: list
+        run: |
+          if [ "${{ inputs.decompiler || 'all' }}" = "all" ]; then
+            echo 'decompilers=["CFR-0.152","CFR-nbauma109","Procyon-0.6.0","Procyon-nbauma109","JADX","Fernflower","Vineflower","JD-Core-v0","JD-Core-v0-nbauma109","JD-Core-1.1.3","JD-Core-nbauma109","Krakatau"]' >> "$GITHUB_OUTPUT"
+          else
+            echo "decompilers=[\"${{ inputs.decompiler }}\"]" >> "$GITHUB_OUTPUT"
+          fi
+          echo 'projects=["dctest","DiskLruCache","mimecraft","javapoet","jsoup","commons-codec","commons-lang","commons-collections","commons-imaging","joda-time","scribejava","spark","junit4","Bukkit"]' >> "$GITHUB_OUTPUT"
+
+  benchmark:
+    needs: prepare
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        decompiler: ${{ fromJson(needs.prepare.outputs.decompilers) }}
+        project: ${{ fromJson(needs.prepare.outputs.projects) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up JDK 8 (for 2019 OSS target projects)
+        uses: actions/setup-java@v6
+        with:
+          java-version: '8'
+          distribution: 'temurin'
+
+      - name: Set up JDK 17 (for core)
+        uses: actions/setup-java@v6
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up JDK 25 (for building & decompiler runners)
+        uses: actions/setup-java@v6
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Configure JDK env vars
+        run: |
+          echo "DECOMPILER_JAVA=$JAVA_HOME_25_X64/bin/java" >> "$GITHUB_ENV"
+          echo "TARGET_JAVA_HOME=$JAVA_HOME_8_X64" >> "$GITHUB_ENV"
+
+      - name: Install python2.7 for Krakatau
+        if: matrix.decompiler == 'Krakatau'
+        run: |
+          sudo apt-get update && sudo apt-get install -y python2.7
+
+      - name: Initialize OSS test project
+        run: |
+          if [ "${{ matrix.project }}" != "dctest" ]; then
+            ENTRY=$(jq -c --arg p "${{ matrix.project }}" '.[] | select(.repo == $p)' repo-resources/spoon-bench.json)
+            URL=$(echo "$ENTRY" | jq -r '.url')
+            COMMIT=$(echo "$ENTRY" | jq -r '.commit')
+            mkdir -p repos
+            git clone "$URL" "repos/${{ matrix.project }}"
+            git -C "repos/${{ matrix.project }}" reset --hard "$COMMIT"
+          fi
+
+      - name: Build released baseline and run benchmark
+        env:
+          MAVEN_ARGS: -ntp
+        run: |
+          mvn -ntp clean package -DskipTests -B -q
+          mkdir -p report-base
+          "$JAVA_HOME_17_X64/bin/java" -cp core/target/decompiler-cmp-2.0.0-SNAPSHOT-jar-with-dependencies.jar se.kth.DecompilerComparator -p "repos/${{ matrix.project }}" -d "${{ matrix.decompiler }}" -j javac -w -o report-base || true
+
+      - name: Build decompiler master and run benchmark
+        env:
+          MAVEN_ARGS: -ntp
+        run: |
+          bash scripts/build_decompiler_master.sh "${{ matrix.decompiler }}"
+          mkdir -p report-head
+          "$JAVA_HOME_17_X64/bin/java" -cp core/target/decompiler-cmp-2.0.0-SNAPSHOT-jar-with-dependencies.jar se.kth.DecompilerComparator -p "repos/${{ matrix.project }}" -d "${{ matrix.decompiler }}" -j javac -w -o report-head || true
+
+      - name: Upload per-project report
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-${{ matrix.decompiler }}-${{ matrix.project }}
+          path: |
+            report-base
+            report-head
+
+  summary:
+    needs: [prepare, benchmark]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download all benchmark reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: reports-*
+          path: all-reports
+          merge-multiple: true
+
+      - name: Write workflow summary
+        run: |
+          {
+            echo "# Latest Release vs Master Differential Report"
+            echo ""
+            for d in $(python3 -c 'import json, sys; print(" ".join(json.loads(sys.argv[1])))' '${{ needs.prepare.outputs.decompilers }}'); do
+              python3 scripts/differential_report.py report \
+                --decompiler "$d" \
+                --base-dir all-reports/report-base \
+                --head-dir all-reports/report-head
+              echo ""
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
