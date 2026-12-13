@@ -48,15 +48,41 @@ case "$DECOMPILER" in
     ;;
   Procyon-0.6.0)
     git clone --depth 1 https://github.com/mstrobel/procyon.git "$WORKDIR/repo"
-    (cd "$WORKDIR/repo" && JAVA_HOME="${JAVA_HOME_8_X64:-${TARGET_JAVA_HOME:-$JAVA_HOME}}" ./gradlew :procyon-compilertools:assemble --no-daemon -q)
-    JAR=$(find "$WORKDIR/repo/Procyon.CompilerTools/build/libs" "$WORKDIR/repo" -name 'procyon-compilertools-*.jar' ! -name '*-sources*' 2>/dev/null | head -n1)
-    install_and_rebuild "procyon" "org.bitbucket.mstrobel" "procyon-compilertools" "$JAR"
+    (cd "$WORKDIR/repo" && JAVA_HOME="${JAVA_HOME_8_X64:-${TARGET_JAVA_HOME:-$JAVA_HOME}}" ./gradlew publishToMavenLocal -x test --no-daemon -q)
+    POM_PATH=$(find "$HOME/.m2/repository" -path "*/procyon-compilertools/*/*.pom" -printf "%T@ %p\n" | sort -n | tail -n1 | cut -d' ' -f2-)
+    python3 -c "
+import xml.etree.ElementTree as ET, re
+tree = ET.parse('$POM_PATH')
+ns = {'m': 'http://maven.apache.org/POM/4.0.0'}
+root = tree.getroot()
+g = (root.find('m:groupId', ns) or root.find('groupId')).text
+v = (root.find('m:version', ns) or root.find('version')).text
+p = 'decompilers/procyon/pom.xml'
+s = open(p).read()
+s = re.sub(r'<groupId>[^<]+</groupId>\s*<artifactId>procyon-compilertools</artifactId>\s*<version>[^<]+</version>',
+           f'<groupId>{g}</groupId>\n            <artifactId>procyon-compilertools</artifactId>\n            <version>{v}</version>', s)
+open(p, 'w').write(s)
+"
+    mvn -ntp -pl decompilers/procyon clean package -DskipTests -B -q
     ;;
   Procyon-nbauma109)
     git clone --depth 1 https://github.com/nbauma109/procyon.git "$WORKDIR/repo"
-    (cd "$WORKDIR/repo" && ./gradlew :procyon-compilertools:publishToMavenLocal --no-daemon -q)
-    JAR=$(find "$HOME/.m2/repository/io/github/nbauma109" "$HOME/.m2/repository/com/github/nbauma109" "$WORKDIR/repo" -name 'procyon-compilertools-*.jar' ! -name '*-sources*' 2>/dev/null | head -n1)
-    install_and_rebuild "procyon-nbauma109" "com.github.nbauma109.procyon" "procyon-compilertools" "$JAR"
+    (cd "$WORKDIR/repo" && ./gradlew publishToMavenLocal -x test --no-daemon -q)
+    POM_PATH=$(find "$HOME/.m2/repository" -path "*/procyon-compilertools/*/*.pom" -printf "%T@ %p\n" | sort -n | tail -n1 | cut -d' ' -f2-)
+    python3 -c "
+import xml.etree.ElementTree as ET, re
+tree = ET.parse('$POM_PATH')
+ns = {'m': 'http://maven.apache.org/POM/4.0.0'}
+root = tree.getroot()
+g = (root.find('m:groupId', ns) or root.find('groupId')).text
+v = (root.find('m:version', ns) or root.find('version')).text
+p = 'decompilers/procyon-nbauma109/pom.xml'
+s = open(p).read()
+s = re.sub(r'<groupId>[^<]+</groupId>\s*<artifactId>procyon-compilertools</artifactId>\s*<version>[^<]+</version>',
+           f'<groupId>{g}</groupId>\n            <artifactId>procyon-compilertools</artifactId>\n            <version>{v}</version>', s)
+open(p, 'w').write(s)
+"
+    mvn -ntp -pl decompilers/procyon-nbauma109 clean package -DskipTests -B -q
     ;;
   JADX)
     git clone --depth 1 https://github.com/skylot/jadx.git "$WORKDIR/repo"
