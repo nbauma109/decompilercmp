@@ -44,8 +44,13 @@ public class ExternalJarDecompiler implements Decompiler {
 			return false;
 		}
 
+		String javaBin = System.getenv("DECOMPILER_JAVA");
+		if (javaBin == null || javaBin.isEmpty()) {
+			javaBin = "java";
+		}
+
 		List<String> cmd = new ArrayList<>();
-		cmd.add("java");
+		cmd.add(javaBin);
 		cmd.add("-jar");
 		cmd.add(runnerJar.getAbsolutePath());
 		cmd.add(in.getAbsolutePath());

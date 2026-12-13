@@ -121,6 +121,9 @@ public class Project {
         // read classpath
         buildClassPath(originalDir);
 
+        // compile test classes once in workingDir
+        compileTests(workingDir);
+
         // measure baseline total test count
         baselineTotalTests = measureBaselineTotalTests();
 
@@ -152,14 +155,18 @@ public class Project {
             if (isDecompilable) {
                 distance = compare(cl);
                 nbNodes = getNbNode(cl);
-                isReCompilable = compile(workingDir, false);
+                if ("javac".equals(compilerId)) {
+                    recompilationErrors = compileWithJavac(workingDir);
+                    isReCompilable = (recompilationErrors == 0);
+                } else {
+                    isReCompilable = compile(workingDir, false);
+                    recompilationErrors = isReCompilable ? 0 : 1;
+                }
                 if (isReCompilable) {
-                    recompilationErrors = 0;
                     byteCodeDistance = compareByteCode(cl);
                     testFailures = runTestsAndCountFailures(tests.get(cl));
                     passTests = (testFailures == 0);
                 } else {
-                    recompilationErrors = countRecompilationErrors(workingDir);
                     testFailures = Math.max(1, baselineTotalTests);
                 }
             } else {
@@ -234,14 +241,40 @@ public class Project {
         }
     }
 
-    /**
-     * Runs javac with eager error reporting flags (-Xmaxerrs 10000 -XDcompilePolicy=simple -XDshould-stop.ifError=FLOW)
-     * so all errors are reported upfront instead of lazy/capped reporting.
-     */
-    public int countRecompilationErrors(File dir) {
-        if (!"javac".equals(compilerId)) {
-            return 1;
+    public boolean compileTests(File dir) {
+        File pomFile = new File(dir, "pom.xml");
+        InvocationRequest request = new DefaultInvocationRequest();
+        request.setBatchMode(true);
+        request.setPomFile(pomFile);
+        request.setGoals(Collections.singletonList("test-compile"));
+
+        Properties properties = new Properties();
+        properties.setProperty("maven.compiler.compilerId", compilerId);
+        request.setProperties(properties);
+
+        request.getOutputHandler(System.out::println);
+        request.getErrorHandler(System.out::println);
+
+        Invoker invoker = new DefaultInvoker();
+        invoker.setMavenHome(mavenHome);
+        invoker.setWorkingDirectory(dir);
+        invoker.setErrorHandler(System.out::println);
+        invoker.setOutputHandler(System.out::println);
+        try {
+            InvocationResult result = invoker.execute(request);
+            return result.getExitCode() == 0;
+        } catch (MavenInvocationException e) {
+            return false;
         }
+    }
+
+    /**
+     * Runs javac directly with eager error reporting flags
+     * (-Xmaxerrs 10000 -XDcompilePolicy=simple -XDshould-stop.ifError=FLOW)
+     * so all errors are reported upfront instead of lazy/capped reporting.
+     * Returns 0 if compilation succeeded, or >= 1 error count if it failed.
+     */
+    public int compileWithJavac(File dir) {
         try {
             File srcDir = new File(dir, pathToSources);
             if (!srcDir.exists()) {
@@ -294,7 +327,10 @@ public class Project {
                     }
                 }
             }
-            p.waitFor();
+            int exitCode = p.waitFor();
+            if (exitCode == 0) {
+                return 0;
+            }
             if (summaryCount >= 0) {
                 return Math.max(1, summaryCount);
             }
@@ -336,7 +372,7 @@ public class Project {
         InvocationRequest request = new DefaultInvocationRequest();
         request.setBatchMode(true);
         request.setPomFile(pomFile);
-        request.setGoals(Collections.singletonList("test"));
+        request.setGoals(Collections.singletonList("surefire:test"));
         request.setTimeoutInSeconds(testExecutionTimeOut);
 
         Properties properties = new Properties();
