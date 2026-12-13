@@ -188,7 +188,7 @@ public class Project {
         }
 
         if (!debug) {
-            File summaryFile = new File(outputDir, projectName + ":" + dc.getName() + ":" + compilerId + ":summary.json");
+            File summaryFile = new File(outputDir, projectName + "-" + dc.getName() + "-" + compilerId + "-summary.json");
             JSONObject summary = new JSONObject();
             summary.put("project", projectName);
             summary.put("decompiler", dc.getName());
@@ -225,9 +225,14 @@ public class Project {
             }
         }
 
-        // Clean workingDir/target/classes and surefire-reports before compiling and testing
+        // Remove only compiled .class files in workingDir/target/classes (preserve copied resources)
         File workingClasses = new File(workingDir, "target/classes");
-        FileUtils.deleteQuietly(workingClasses);
+        if (workingClasses.exists()) {
+            try (Stream<Path> walk = Files.walk(workingClasses.toPath())) {
+                walk.filter(p -> p.toString().endsWith(".class"))
+                        .forEach(p -> FileUtils.deleteQuietly(p.toFile()));
+            }
+        }
         File surefireDir = new File(workingDir, "target/surefire-reports");
         FileUtils.deleteQuietly(surefireDir);
 
@@ -242,7 +247,7 @@ public class Project {
             testFailures = Math.max(1, baselineTotalTests);
         }
 
-        File summaryFile = new File(outputDir, projectName + ":" + dc.getName() + ":" + compilerId + ":summary.json");
+        File summaryFile = new File(outputDir, projectName + "-" + dc.getName() + "-" + compilerId + "-summary.json");
         JSONObject summary = new JSONObject();
         summary.put("project", projectName);
         summary.put("decompiler", dc.getName());
