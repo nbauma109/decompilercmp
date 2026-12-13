@@ -111,6 +111,7 @@ def main():
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     detect_p = subparsers.add_parser("detect", help="Detect changed decompilers from file list")
+    detect_p.add_argument("--json", action="store_true", help="Output as JSON array")
     detect_p.add_argument("files", nargs="*", help="Changed file paths")
 
     report_p = subparsers.add_parser("report", help="Generate differential markdown report")
@@ -121,8 +122,12 @@ def main():
 
     args = parser.parse_args()
     if args.command == "detect":
-        for d in detect_decompilers(args.files):
-            print(d)
+        detected = detect_decompilers(args.files)
+        if args.json:
+            print(json.dumps(detected))
+        else:
+            for d in detected:
+                print(d)
     elif args.command == "report":
         md = generate_markdown(args.decompiler, args.base_dir, args.head_dir)
         if args.output:
