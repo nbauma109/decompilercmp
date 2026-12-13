@@ -26,7 +26,7 @@ jobs:
         id: detect
         run: |
           CHANGED_FILES=$(git diff --name-only "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}")
-          DECOMPILERS=$(python3 scripts/differential_report.py detect $CHANGED_FILES)
+          DECOMPILERS=$(python3 scripts/differential_report.py detect $CHANGED_FILES | tr '\n' ' ' | xargs)
           echo "decompilers=$DECOMPILERS" >> "$GITHUB_OUTPUT"
           echo "Detected decompilers: $DECOMPILERS"
 

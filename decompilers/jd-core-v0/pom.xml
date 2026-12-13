@@ -14,6 +14,10 @@
     <artifactId>jd-core-v0-runner</artifactId>
     <name>jd-core-v0-runner</name>
 
+    <properties>
+        <project.build.sourceEncoding>ISO-8859-1</project.build.sourceEncoding>
+    </properties>
+
     <build>
         <plugins>
             <plugin>
