@@ -56,3 +56,6 @@ decompilercmp.iml
 .Rproj.user
 
 report/
+
+tmp/
+classpath.txt
