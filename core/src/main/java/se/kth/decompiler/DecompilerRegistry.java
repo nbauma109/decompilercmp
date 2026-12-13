@@ -16,6 +16,7 @@ public class DecompilerRegistry {
 	public static final Decompiler PROCYON_NBAUMA109 = new ExternalJarDecompiler("Procyon-nbauma109", "decompilers/procyon-nbauma109/target/runner.jar");
 	public static final Decompiler JADX = new ExternalJarDecompiler("JADX", "decompilers/jadx/target/runner.jar");
 	public static final Decompiler FERNFLOWER = new ExternalJarDecompiler("Fernflower", "decompilers/fernflower/target/runner.jar");
+	public static final Decompiler VINEFLOWER = new ExternalJarDecompiler("Vineflower", "decompilers/vineflower/target/runner.jar");
 	public static final Decompiler KRAKATAU = new Krakatau();
 	public static final Decompiler JD_CORE_V0 = new ExternalJarDecompiler("JD-Core-v0", "decompilers/jd-core-v0/target/runner.jar");
 	public static final Decompiler JD_CORE_V0_NBAUMA109 = new ExternalJarDecompiler("JD-Core-v0-nbauma109", "decompilers/jd-core-v0-nbauma109/target/runner.jar");
@@ -29,6 +30,7 @@ public class DecompilerRegistry {
 		decompilers.put(PROCYON_NBAUMA109.getName(), PROCYON_NBAUMA109);
 		decompilers.put(JADX.getName(), JADX);
 		decompilers.put(FERNFLOWER.getName(), FERNFLOWER);
+		decompilers.put(VINEFLOWER.getName(), VINEFLOWER);
 		decompilers.put(KRAKATAU.getName(), KRAKATAU);
 		decompilers.put(JD_CORE_V0.getName(), JD_CORE_V0);
 		decompilers.put(JD_CORE_V0_NBAUMA109.getName(), JD_CORE_V0_NBAUMA109);
@@ -41,6 +43,7 @@ public class DecompilerRegistry {
 				CFR,
 				CFR_NBAUMA109,
 				FERNFLOWER,
+				VINEFLOWER,
 				JD_CORE_V1,
 				JD_CORE_V1_NBAUMA109,
 				JD_CORE_V0,
@@ -74,6 +77,7 @@ public class DecompilerRegistry {
 						JD_CORE_V0,
 						KRAKATAU,
 						FERNFLOWER,
+						VINEFLOWER,
 						CFR,
 						PROCYON
 				)

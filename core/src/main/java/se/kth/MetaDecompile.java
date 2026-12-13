@@ -35,6 +35,7 @@ public class MetaDecompile extends Project {
 								DecompilerRegistry.CFR,
 								DecompilerRegistry.CFR_NBAUMA109,
 								DecompilerRegistry.FERNFLOWER,
+								DecompilerRegistry.VINEFLOWER,
 								DecompilerRegistry.JD_CORE_V1,
 								DecompilerRegistry.JD_CORE_V1_NBAUMA109,
 								DecompilerRegistry.JD_CORE_V0,
@@ -50,6 +51,7 @@ public class MetaDecompile extends Project {
 		decompilerOrder.add(DecompilerRegistry.PROCYON);
 		decompilerOrder.add(DecompilerRegistry.PROCYON_NBAUMA109);
 		decompilerOrder.add(DecompilerRegistry.FERNFLOWER);
+		decompilerOrder.add(DecompilerRegistry.VINEFLOWER);
 
 		decompilerOrder.add(DecompilerRegistry.JADX);
 		decompilerOrder.add(DecompilerRegistry.JD_CORE_V1);

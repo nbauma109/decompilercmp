@@ -18,6 +18,7 @@ DECOMPILER_PATH_MAP = {
     "decompilers/procyon-nbauma109/": "Procyon-nbauma109",
     "decompilers/jadx/": "JADX",
     "decompilers/fernflower/": "Fernflower",
+    "decompilers/vineflower/": "Vineflower",
     "decompilers/jd-core-v0/": "JD-Core-v0",
     "external/jd-core-v0": "JD-Core-v0",
     "decompilers/jd-core-v0-nbauma109/": "JD-Core-v0-nbauma109",

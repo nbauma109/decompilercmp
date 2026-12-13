@@ -89,6 +89,7 @@ Available decompilers:
 		Procyon-nbauma109
 		JADX
 		Fernflower
+		Vineflower
 		Krakatau
 		JD-Core-v0
 		JD-Core-v0-nbauma109
