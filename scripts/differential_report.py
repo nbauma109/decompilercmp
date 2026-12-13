@@ -38,7 +38,7 @@ def detect_decompilers(changed_files):
 
 def load_summaries(report_dir, decompiler):
     summaries = {}
-    for path in glob.glob(os.path.join(report_dir, "*:summary.json")):
+    for path in glob.glob(os.path.join(report_dir, "*-summary.json")):
         with open(path, "r", encoding="utf-8") as fh:
             data = json.load(fh)
         if data.get("decompiler") == decompiler:
