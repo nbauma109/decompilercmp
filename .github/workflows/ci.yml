@@ -21,4 +21,4 @@ jobs:
           cache: maven
 
       - name: Build and run unit tests
-        run: mvn test package
+        run: mvn -ntp test package

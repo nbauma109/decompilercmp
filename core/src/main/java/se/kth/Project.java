@@ -208,6 +208,7 @@ public class Project {
         File pomFile = new File(dir, "pom.xml");
         InvocationRequest request = new DefaultInvocationRequest();
         request.setBatchMode(true);
+        request.addShellEnvironment("MAVEN_ARGS", "-ntp");
         request.setPomFile(pomFile);
         if (!clean) {
             request.setGoals(Collections.singletonList(compileGoal));
@@ -245,6 +246,7 @@ public class Project {
         File pomFile = new File(dir, "pom.xml");
         InvocationRequest request = new DefaultInvocationRequest();
         request.setBatchMode(true);
+        request.addShellEnvironment("MAVEN_ARGS", "-ntp");
         request.setPomFile(pomFile);
         request.setGoals(Collections.singletonList("test-compile"));
 
@@ -302,9 +304,17 @@ public class Project {
             cmd.add("-XDshould-stop.ifError=FLOW");
             cmd.add("-proc:none");
             if (classpath != null && classpath.length > 0) {
-                cmd.add("-cp");
-                cmd.add(String.join(File.pathSeparator, classpath));
+                String origClasses = originalDir.getCanonicalPath() + File.separator + "target" + File.separator + "classes";
+                String filteredCp = Arrays.stream(classpath)
+                        .filter(cp -> !cp.equals(origClasses))
+                        .collect(Collectors.joining(File.pathSeparator));
+                if (!filteredCp.isEmpty()) {
+                    cmd.add("-cp");
+                    cmd.add(filteredCp);
+                }
             }
+            cmd.add("-sourcepath");
+            cmd.add(srcDir.getAbsolutePath());
             cmd.add("-d");
             cmd.add(classesDir.getAbsolutePath());
             cmd.addAll(javaFiles);
@@ -371,6 +381,7 @@ public class Project {
         File pomFile = new File(dir, "pom.xml");
         InvocationRequest request = new DefaultInvocationRequest();
         request.setBatchMode(true);
+        request.addShellEnvironment("MAVEN_ARGS", "-ntp");
         request.setPomFile(pomFile);
         request.setGoals(Collections.singletonList("surefire:test"));
         request.setTimeoutInSeconds(testExecutionTimeOut);
@@ -446,6 +457,7 @@ public class Project {
             File pomFile = new File(dir, "pom.xml");
             InvocationRequest request = new DefaultInvocationRequest();
             request.setBatchMode(true);
+            request.addShellEnvironment("MAVEN_ARGS", "-ntp");
             request.setPomFile(pomFile);
             request.setGoals(Collections.singletonList("dependency:build-classpath"));
             Properties properties = new Properties();

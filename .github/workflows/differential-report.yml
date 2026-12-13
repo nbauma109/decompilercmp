@@ -45,30 +45,34 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
-      - name: Set up JDK 25 (for decompiler runners)
+      - name: Set up JDK 25 (for building & decompiler runners)
         uses: actions/setup-java@v4
         with:
           java-version: '25'
           distribution: 'temurin'
+          cache: maven
 
       - name: Save JDK 25 java path
         run: echo "DECOMPILER_JAVA=$JAVA_HOME/bin/java" >> "$GITHUB_ENV"
+
+      - name: Build PR head
+        run: mvn -ntp package -DskipTests -B -q
 
       - name: Set up JDK 17 (for core & OSS target projects)
         uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
-          cache: maven
 
       - name: Initialize OSS test projects
         run: |
           sudo apt-get update && sudo apt-get install -y jq python2.7 || true
           bash scripts/init.sh repo-resources/spoon-bench.json
 
-      - name: Build PR head and run benchmark
+      - name: Run PR head benchmark
+        env:
+          MAVEN_ARGS: -ntp
         run: |
-          mvn package -DskipTests -B -q
           mkdir -p report-head
           PROJECTS="dctest DiskLruCache mimecraft javapoet jsoup commons-codec commons-lang commons-collections commons-imaging joda-time scribejava spark junit4 Bukkit"
           for p in $PROJECTS; do
@@ -77,11 +81,16 @@ jobs:
             fi
           done
 
-      - name: Build base commit and run benchmark
+      - name: Build base commit (JDK 25)
         run: |
           git checkout "${{ github.event.pull_request.base.sha }}"
           git submodule update --init --recursive
-          mvn package -DskipTests -B -q
+          JAVA_HOME="$JAVA_HOME_25_X64" PATH="$JAVA_HOME_25_X64/bin:$PATH" mvn -ntp package -DskipTests -B -q
+
+      - name: Run base benchmark
+        env:
+          MAVEN_ARGS: -ntp
+        run: |
           mkdir -p report-base
           PROJECTS="dctest DiskLruCache mimecraft javapoet jsoup commons-codec commons-lang commons-collections commons-imaging joda-time scribejava spark junit4 Bukkit"
           for p in $PROJECTS; do
