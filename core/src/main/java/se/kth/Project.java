@@ -225,24 +225,27 @@ public class Project {
             }
         }
 
-        // Clean workingDir/target/classes before recompiling decompiled sources
+        // Clean workingDir/target/classes and surefire-reports before compiling and testing
         File workingClasses = new File(workingDir, "target/classes");
         FileUtils.deleteQuietly(workingClasses);
+        File surefireDir = new File(workingDir, "target/surefire-reports");
+        FileUtils.deleteQuietly(surefireDir);
 
-        int recompilationErrors;
-        if ("javac".equals(compilerId)) {
-            recompilationErrors = compileWithJavac(workingDir);
-        } else {
-            recompilationErrors = compile(workingDir, false) ? 0 : 1;
-        }
-        if (recompilationErrors == 0 && missingDecompilations > 0) {
-            recompilationErrors = missingDecompilations;
-        }
-
+        int recompilationErrors = 0;
         int testFailures;
-        if (recompilationErrors == 0) {
-            testFailures = runTestsAndCountFailures("*");
+        boolean compiled = compile(workingDir, false);
+        if (compiled) {
+            if (missingDecompilations > 0) {
+                recompilationErrors = missingDecompilations;
+                testFailures = Math.max(1, baselineTotalTests);
+            } else {
+                testFailures = runTestsAndCountFailures("*");
+            }
         } else {
+            recompilationErrors = "javac".equals(compilerId) ? compileWithJavac(workingDir) : 1;
+            if (recompilationErrors == 0 && missingDecompilations > 0) {
+                recompilationErrors = missingDecompilations;
+            }
             testFailures = Math.max(1, baselineTotalTests);
         }
 
