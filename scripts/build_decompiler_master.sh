@@ -36,19 +36,19 @@ open(p, 'w').write(s2)
 case "$DECOMPILER" in
   CFR-0.152)
     git clone --depth 1 https://github.com/leibnitz27/cfr.git "$WORKDIR/repo"
-    mvn -ntp -f "$WORKDIR/repo/pom.xml" package -DskipTests -B -q
+    JAVA_HOME="${JAVA_HOME_8_X64:-${TARGET_JAVA_HOME:-$JAVA_HOME}}" mvn -ntp -f "$WORKDIR/repo/pom.xml" package -DskipTests -B -q
     JAR=$(find "$WORKDIR/repo/target" -maxdepth 1 -name 'cfr-*.jar' ! -name '*-sources*' ! -name '*-javadoc*' | head -n1)
     install_and_rebuild "cfr" "org.benf" "cfr" "$JAR"
     ;;
   CFR-nbauma109)
     git clone --depth 1 https://github.com/nbauma109/cfr.git "$WORKDIR/repo"
-    mvn -ntp -f "$WORKDIR/repo/pom.xml" package -DskipTests -B -q
+    JAVA_HOME="${JAVA_HOME_8_X64:-${TARGET_JAVA_HOME:-$JAVA_HOME}}" mvn -ntp -f "$WORKDIR/repo/pom.xml" package -DskipTests -B -q
     JAR=$(find "$WORKDIR/repo/target" -maxdepth 1 -name 'cfr-*.jar' ! -name '*-sources*' ! -name '*-javadoc*' | head -n1)
     install_and_rebuild "cfr-nbauma109" "com.github.nbauma109" "cfr" "$JAR"
     ;;
   Procyon-0.6.0)
     git clone --depth 1 https://github.com/mstrobel/procyon.git "$WORKDIR/repo"
-    (cd "$WORKDIR/repo" && ./gradlew :procyon-compilertools:assemble --no-daemon -q)
+    (cd "$WORKDIR/repo" && JAVA_HOME="${JAVA_HOME_8_X64:-${TARGET_JAVA_HOME:-$JAVA_HOME}}" ./gradlew :procyon-compilertools:assemble --no-daemon -q)
     JAR=$(find "$WORKDIR/repo/Procyon.CompilerTools/build/libs" "$WORKDIR/repo" -name 'procyon-compilertools-*.jar' ! -name '*-sources*' 2>/dev/null | head -n1)
     install_and_rebuild "procyon" "org.bitbucket.mstrobel" "procyon-compilertools" "$JAR"
     ;;
@@ -93,7 +93,7 @@ case "$DECOMPILER" in
     ;;
   JD-Core-1.1.3)
     git clone --depth 1 https://github.com/java-decompiler/jd-core.git "$WORKDIR/repo"
-    (cd "$WORKDIR/repo" && ./gradlew jar --no-daemon -q)
+    (cd "$WORKDIR/repo" && JAVA_HOME="${JAVA_HOME_8_X64:-${TARGET_JAVA_HOME:-$JAVA_HOME}}" ./gradlew jar --no-daemon -q)
     JAR=$(find "$WORKDIR/repo/build/libs" -maxdepth 1 -name 'jd-core-*.jar' ! -name '*-sources*' | head -n1)
     install_and_rebuild "jd-core" "com.github.java-decompiler" "jd-core" "$JAR"
     ;;
