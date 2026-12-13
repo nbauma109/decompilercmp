@@ -24,6 +24,7 @@ import java.util.stream.Stream;
 
 public class Project {
     static File mavenHome = detectMavenHome();
+    static String targetJavaHome = System.getenv("TARGET_JAVA_HOME");
     static File tmpDir = new File("tmp");
     static int testExecutionTimeOut = 5 * 60; // 5 minutes in seconds
 
@@ -271,6 +272,9 @@ public class Project {
         InvocationRequest request = new DefaultInvocationRequest();
         request.setBatchMode(true);
         request.addShellEnvironment("MAVEN_ARGS", "-ntp");
+        if (targetJavaHome != null && !targetJavaHome.isEmpty()) {
+            request.addShellEnvironment("JAVA_HOME", targetJavaHome);
+        }
         request.setPomFile(pomFile);
         if (!clean) {
             request.setGoals(Collections.singletonList(compileGoal));
@@ -375,13 +379,18 @@ public class Project {
             File classesDir = new File(dir, "target/classes");
             classesDir.mkdirs();
 
+            String javacBin = (targetJavaHome != null && !targetJavaHome.isEmpty())
+                    ? targetJavaHome + File.separator + "bin" + File.separator + "javac"
+                    : "javac";
             List<String> cmd = new ArrayList<>();
-            cmd.add("javac");
-            String javaLevel = detectJavaLevel(new File(dir, "pom.xml"));
-            cmd.add("-source");
-            cmd.add(javaLevel);
-            cmd.add("-target");
-            cmd.add(javaLevel);
+            cmd.add(javacBin);
+            if (targetJavaHome == null || targetJavaHome.isEmpty()) {
+                String javaLevel = detectJavaLevel(new File(dir, "pom.xml"));
+                cmd.add("-source");
+                cmd.add(javaLevel);
+                cmd.add("-target");
+                cmd.add(javaLevel);
+            }
             cmd.add("-Xmaxerrs");
             cmd.add("10000");
             cmd.add("-XDcompilePolicy=simple");
@@ -466,6 +475,9 @@ public class Project {
         InvocationRequest request = new DefaultInvocationRequest();
         request.setBatchMode(true);
         request.addShellEnvironment("MAVEN_ARGS", "-ntp");
+        if (targetJavaHome != null && !targetJavaHome.isEmpty()) {
+            request.addShellEnvironment("JAVA_HOME", targetJavaHome);
+        }
         request.setPomFile(pomFile);
         request.setGoals(Collections.singletonList(goal));
         request.setTimeoutInSeconds(testExecutionTimeOut);
@@ -542,6 +554,9 @@ public class Project {
             InvocationRequest request = new DefaultInvocationRequest();
             request.setBatchMode(true);
             request.addShellEnvironment("MAVEN_ARGS", "-ntp");
+            if (targetJavaHome != null && !targetJavaHome.isEmpty()) {
+                request.addShellEnvironment("JAVA_HOME", targetJavaHome);
+            }
             request.setPomFile(pomFile);
             request.setGoals(Collections.singletonList("dependency:build-classpath"));
             Properties properties = new Properties();

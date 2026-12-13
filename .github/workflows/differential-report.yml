@@ -51,6 +51,18 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
+      - name: Set up JDK 8 (for 2019 OSS target projects)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '8'
+          distribution: 'temurin'
+
+      - name: Set up JDK 17 (for core)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
       - name: Set up JDK 25 (for building & decompiler runners)
         uses: actions/setup-java@v4
         with:
@@ -58,23 +70,38 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      - name: Save JDK 25 java path
-        run: echo "DECOMPILER_JAVA=$JAVA_HOME/bin/java" >> "$GITHUB_ENV"
+      - name: Configure Maven toolchains and JDK env vars
+        run: |
+          mkdir -p ~/.m2
+          cat > ~/.m2/toolchains.xml <<EOF
+          <toolchains>
+            <toolchain>
+              <type>jdk</type>
+              <provides><version>1.8</version><vendor>temurin</vendor></provides>
+              <configuration><jdkHome>${JAVA_HOME_8_X64}</jdkHome></configuration>
+            </toolchain>
+            <toolchain>
+              <type>jdk</type>
+              <provides><version>17</version><vendor>temurin</vendor></provides>
+              <configuration><jdkHome>${JAVA_HOME_17_X64}</jdkHome></configuration>
+            </toolchain>
+            <toolchain>
+              <type>jdk</type>
+              <provides><version>25</version><vendor>temurin</vendor></provides>
+              <configuration><jdkHome>${JAVA_HOME_25_X64}</jdkHome></configuration>
+            </toolchain>
+          </toolchains>
+          EOF
+          echo "DECOMPILER_JAVA=$JAVA_HOME_25_X64/bin/java" >> "$GITHUB_ENV"
+          echo "TARGET_JAVA_HOME=$JAVA_HOME_8_X64" >> "$GITHUB_ENV"
 
       - name: Build PR head
         run: mvn -ntp clean package -DskipTests -B -q
-
-      - name: Set up JDK 17 (for core & OSS target projects)
-        uses: actions/setup-java@v4
-        with:
-          java-version: '17'
-          distribution: 'temurin'
 
       - name: Initialize OSS test projects
         run: |
           sudo apt-get update && sudo apt-get install -y jq python2.7 || true
           bash scripts/init.sh repo-resources/spoon-bench.json
-          bash scripts/tweak.sh
 
       - name: Run PR head benchmark
         env:
@@ -84,7 +111,7 @@ jobs:
           PROJECTS="dctest DiskLruCache mimecraft javapoet jsoup commons-codec commons-lang commons-collections commons-imaging joda-time scribejava spark junit4 Bukkit"
           for p in $PROJECTS; do
             if [ -d "repos/$p" ]; then
-              timeout 300 java -cp core/target/decompiler-cmp-2.0.0-SNAPSHOT-jar-with-dependencies.jar se.kth.DecompilerComparator -p "repos/$p" -d "${{ matrix.decompiler }}" -j javac -w -o report-head || true
+              timeout 300 "$JAVA_HOME_17_X64/bin/java" -cp core/target/decompiler-cmp-2.0.0-SNAPSHOT-jar-with-dependencies.jar se.kth.DecompilerComparator -p "repos/$p" -d "${{ matrix.decompiler }}" -j javac -w -o report-head || true
             fi
           done
 
@@ -92,7 +119,7 @@ jobs:
         run: |
           git checkout "${{ needs.prepare.outputs.base_sha }}"
           git submodule update --init --recursive
-          JAVA_HOME="$JAVA_HOME_25_X64" PATH="$JAVA_HOME_25_X64/bin:$PATH" mvn -ntp clean package -DskipTests -B -q
+          mvn -ntp clean package -DskipTests -B -q
 
       - name: Run base benchmark
         env:
@@ -102,7 +129,7 @@ jobs:
           PROJECTS="dctest DiskLruCache mimecraft javapoet jsoup commons-codec commons-lang commons-collections commons-imaging joda-time scribejava spark junit4 Bukkit"
           for p in $PROJECTS; do
             if [ -d "repos/$p" ]; then
-              timeout 300 java -cp core/target/decompiler-cmp-2.0.0-SNAPSHOT-jar-with-dependencies.jar se.kth.DecompilerComparator -p "repos/$p" -d "${{ matrix.decompiler }}" -j javac -w -o report-base || true
+              timeout 300 "$JAVA_HOME_17_X64/bin/java" -cp core/target/decompiler-cmp-2.0.0-SNAPSHOT-jar-with-dependencies.jar se.kth.DecompilerComparator -p "repos/$p" -d "${{ matrix.decompiler }}" -j javac -w -o report-base || true
             fi
           done
 
