@@ -73,28 +73,8 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      - name: Configure Maven toolchains and JDK env vars
+      - name: Configure JDK env vars
         run: |
-          mkdir -p ~/.m2
-          cat > ~/.m2/toolchains.xml <<EOF
-          <toolchains>
-            <toolchain>
-              <type>jdk</type>
-              <provides><version>1.8</version><vendor>temurin</vendor></provides>
-              <configuration><jdkHome>${JAVA_HOME_8_X64}</jdkHome></configuration>
-            </toolchain>
-            <toolchain>
-              <type>jdk</type>
-              <provides><version>17</version><vendor>temurin</vendor></provides>
-              <configuration><jdkHome>${JAVA_HOME_17_X64}</jdkHome></configuration>
-            </toolchain>
-            <toolchain>
-              <type>jdk</type>
-              <provides><version>25</version><vendor>temurin</vendor></provides>
-              <configuration><jdkHome>${JAVA_HOME_25_X64}</jdkHome></configuration>
-            </toolchain>
-          </toolchains>
-          EOF
           echo "DECOMPILER_JAVA=$JAVA_HOME_25_X64/bin/java" >> "$GITHUB_ENV"
           echo "TARGET_JAVA_HOME=$JAVA_HOME_8_X64" >> "$GITHUB_ENV"
 
