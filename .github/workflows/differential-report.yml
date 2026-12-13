@@ -1,0 +1,91 @@
+name: Differential Report
+
+on:
+  pull_request:
+    paths:
+      - 'decompilers/**'
+      - 'external/**'
+
+jobs:
+  differential-report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Detect bumped decompilers
+        id: detect
+        run: |
+          CHANGED_FILES=$(git diff --name-only "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}")
+          DECOMPILERS=$(python3 scripts/differential_report.py detect $CHANGED_FILES)
+          echo "decompilers=$DECOMPILERS" >> "$GITHUB_OUTPUT"
+          echo "Detected decompilers: $DECOMPILERS"
+
+      - name: Initialize OSS test projects
+        if: steps.detect.outputs.decompilers != ''
+        run: |
+          sudo apt-get update && sudo apt-get install -y jq python2.7 || true
+          bash scripts/init.sh repo-resources/spoon-bench.json
+
+      - name: Build PR head and run decompiler benchmark
+        if: steps.detect.outputs.decompilers != ''
+        run: |
+          mvn package -DskipTests
+          mkdir -p report-head
+          PROJECTS="dctest Bukkit commons-codec commons-collections commons-imaging commons-lang DiskLruCache joda-time jsoup mimecraft javapoet scribejava junit4 spark"
+          for d in ${{ steps.detect.outputs.decompilers }}; do
+            for p in $PROJECTS; do
+              if [ -d "repos/$p" ]; then
+                java -cp core/target/decompiler-cmp-2.0.0-SNAPSHOT-jar-with-dependencies.jar se.kth.DecompilerComparator -p "repos/$p" -d "$d" -j javac -o report-head || true
+              fi
+            done
+          done
+
+      - name: Build base commit and run decompiler benchmark
+        if: steps.detect.outputs.decompilers != ''
+        run: |
+          git checkout "${{ github.event.pull_request.base.sha }}"
+          git submodule update --init --recursive
+          mvn package -DskipTests
+          mkdir -p report-base
+          PROJECTS="dctest Bukkit commons-codec commons-collections commons-imaging commons-lang DiskLruCache joda-time jsoup mimecraft javapoet scribejava junit4 spark"
+          for d in ${{ steps.detect.outputs.decompilers }}; do
+            for p in $PROJECTS; do
+              if [ -d "repos/$p" ]; then
+                java -cp core/target/decompiler-cmp-2.0.0-SNAPSHOT-jar-with-dependencies.jar se.kth.DecompilerComparator -p "repos/$p" -d "$d" -j javac -o report-base || true
+              fi
+            done
+          done
+
+      - name: Generate differential report
+        if: steps.detect.outputs.decompilers != ''
+        run: |
+          git checkout "${{ github.event.pull_request.head.sha }}"
+          : > differential-report.md
+          for d in ${{ steps.detect.outputs.decompilers }}; do
+            python3 scripts/differential_report.py report \
+              --decompiler "$d" \
+              --base-dir report-base \
+              --head-dir report-head >> differential-report.md
+            echo "" >> differential-report.md
+          done
+          echo "${{ github.event.pull_request.number }}" > pr-number.txt
+          cat differential-report.md
+
+      - name: Upload differential report artifact
+        if: steps.detect.outputs.decompilers != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: differential-report
+          path: |
+            differential-report.md
+            pr-number.txt

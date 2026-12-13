@@ -83,14 +83,17 @@ Usage: <main class> [options]
                             Default: false
 
 Available decompilers: 
-		Dava-3.3.0
-		Procyon-0.5.34
-		JADX-0.9.0
-		Jode-1.1.2-pre1
+		CFR-0.152
+		CFR-nbauma109
+		Procyon-0.6.0
+		Procyon-nbauma109
+		JADX
 		Fernflower
-		CFR-0.141
 		Krakatau
-		JD-GUI-1.4.1
+		JD-Core-v0
+		JD-Core-v0-nbauma109
+		JD-Core-1.1.3
+		JD-Core-nbauma109
 		Arlecchino
 
 ```
