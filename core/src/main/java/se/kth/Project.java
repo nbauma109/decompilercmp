@@ -231,19 +231,12 @@ public class Project {
         File surefireDir = new File(workingDir, "target/surefire-reports");
         FileUtils.deleteQuietly(surefireDir);
 
-        int recompilationErrors = 0;
+        int recompilationErrors = compileWithJavac(workingDir);
         int testFailures;
-        boolean compiled = compile(workingDir, false);
-        if (compiled) {
-            if (missingDecompilations > 0) {
-                recompilationErrors = missingDecompilations;
-                testFailures = Math.max(1, baselineTotalTests);
-            } else {
-                testFailures = runTestsAndCountFailures("*");
-            }
+        if (recompilationErrors == 0 && missingDecompilations == 0) {
+            testFailures = runTestsAndCountFailures("*");
         } else {
-            recompilationErrors = "javac".equals(compilerId) ? compileWithJavac(workingDir) : 1;
-            if (recompilationErrors == 0 && missingDecompilations > 0) {
+            if (recompilationErrors == 0) {
                 recompilationErrors = missingDecompilations;
             }
             testFailures = Math.max(1, baselineTotalTests);
@@ -334,6 +327,23 @@ public class Project {
         }
     }
 
+    private String detectJavaLevel(File pomFile) {
+        if (pomFile.exists()) {
+            try {
+                String content = FileUtils.readFileToString(pomFile, StandardCharsets.UTF_8);
+                Matcher m = Pattern.compile("<(?:maven\\.compiler\\.source|maven\\.compiler\\.release|source)>([^<]+)</").matcher(content);
+                if (m.find()) {
+                    String val = m.group(1).trim();
+                    if (!val.startsWith("${") && (val.equals("1.8") || val.equals("8") || val.equals("11") || val.equals("17") || val.equals("21"))) {
+                        return val;
+                    }
+                }
+            } catch (IOException ignored) {
+            }
+        }
+        return "1.8";
+    }
+
     /**
      * Runs javac directly with eager error reporting flags
      * (-Xmaxerrs 10000 -XDcompilePolicy=simple -XDshould-stop.ifError=FLOW)
@@ -362,6 +372,11 @@ public class Project {
 
             List<String> cmd = new ArrayList<>();
             cmd.add("javac");
+            String javaLevel = detectJavaLevel(new File(dir, "pom.xml"));
+            cmd.add("-source");
+            cmd.add(javaLevel);
+            cmd.add("-target");
+            cmd.add(javaLevel);
             cmd.add("-Xmaxerrs");
             cmd.add("10000");
             cmd.add("-XDcompilePolicy=simple");
