@@ -83,7 +83,8 @@ jobs:
 
       - name: Build base commit (JDK 25)
         run: |
-          git checkout "${{ github.event.pull_request.base.sha }}"
+          git fetch origin "${{ github.event.pull_request.base.ref }}"
+          git checkout FETCH_HEAD
           git submodule update --init --recursive
           JAVA_HOME="$JAVA_HOME_25_X64" PATH="$JAVA_HOME_25_X64/bin:$PATH" mvn -ntp clean package -DskipTests -B -q
 
