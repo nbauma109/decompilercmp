@@ -562,7 +562,7 @@ public class Project {
             request.setPomFile(pomFile);
             request.setGoals(Collections.singletonList("dependency:build-classpath"));
             Properties properties = new Properties();
-            properties.setProperty("mdep.outputFile", classpathFile.getPath());
+            properties.setProperty("mdep.outputFile", classpathFile.getAbsolutePath());
             request.setProperties(properties);
 
             request.getOutputHandler(System.out::println);
