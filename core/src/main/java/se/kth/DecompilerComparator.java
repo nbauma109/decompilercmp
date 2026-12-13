@@ -35,6 +35,9 @@ public class DecompilerComparator {
     @Parameter(names = {"--with-tests", "-t"}, description = "Meta decompile with tests")
     private boolean withTests = false;
 
+    @Parameter(names = {"--whole-project", "-w"}, description = "Decompile all classes then compile and test the whole project once")
+    private boolean wholeProject = false;
+
 
     public static void main( String[] args ) throws IOException, JSONException {
         System.out.println( "Start" );
@@ -71,7 +74,9 @@ public class DecompilerComparator {
                     }
                     return;
                 }
-                if (decompilerComparator.classToRun != null) {
+                if (decompilerComparator.wholeProject) {
+                    project.runWholeProject(decompiler, ouputDir);
+                } else if (decompilerComparator.classToRun != null) {
                     if(decompilerComparator.specialReport != null) {
                         project.run(decompiler, Collections.singletonList(decompilerComparator.classToRun), ouputDir, true, new File(decompilerComparator.specialReport));
                     } else {

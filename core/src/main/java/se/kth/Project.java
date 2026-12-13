@@ -121,10 +121,7 @@ public class Project {
         // read classpath
         buildClassPath(originalDir);
 
-        // compile test classes once in workingDir
-        compileTests(workingDir);
-
-        // measure baseline total test count
+        // measure baseline total test count (also compiles tests once)
         baselineTotalTests = measureBaselineTotalTests();
 
         if (!debug) {
@@ -202,6 +199,70 @@ public class Project {
             summary.put("testFailures", totalTestFailures);
             FileUtils.write(summaryFile, summary.toString(2) + "\n", StandardCharsets.UTF_8, false);
         }
+    }
+
+    /**
+     * Whole-project mode: decompiles all classes at once, compiles the project once
+     * with eager javac error reporting, and runs the test suite once if compilation succeeds.
+     */
+    public void runWholeProject(Decompiler dc, File outputDir) throws IOException, JSONException {
+        classes = getClasses();
+        workingDir = new File(tmpDir, originalDir.getName());
+        if (workingDir.exists()) {
+            FileUtils.deleteDirectory(workingDir);
+        }
+        FileUtils.copyDirectory(originalDir, workingDir);
+
+        compile(originalDir, true);
+        buildClassPath(originalDir);
+        baselineTotalTests = measureBaselineTotalTests();
+
+        int missingDecompilations = 0;
+        for (String cl : classes) {
+            removeClass(cl);
+            if (!decompile(dc, cl)) {
+                missingDecompilations++;
+            }
+        }
+
+        // Clean workingDir/target/classes before recompiling decompiled sources
+        File workingClasses = new File(workingDir, "target/classes");
+        FileUtils.deleteQuietly(workingClasses);
+
+        int recompilationErrors;
+        if ("javac".equals(compilerId)) {
+            recompilationErrors = compileWithJavac(workingDir);
+        } else {
+            recompilationErrors = compile(workingDir, false) ? 0 : 1;
+        }
+        if (recompilationErrors == 0 && missingDecompilations > 0) {
+            recompilationErrors = missingDecompilations;
+        }
+
+        int testFailures;
+        if (recompilationErrors == 0) {
+            testFailures = runTestsAndCountFailures("*");
+        } else {
+            testFailures = Math.max(1, baselineTotalTests);
+        }
+
+        File summaryFile = new File(outputDir, projectName + ":" + dc.getName() + ":" + compilerId + ":summary.json");
+        JSONObject summary = new JSONObject();
+        summary.put("project", projectName);
+        summary.put("decompiler", dc.getName());
+        summary.put("compiler", compilerId);
+        summary.put("classes", classes.size());
+        summary.put("missingDecompilations", missingDecompilations);
+        summary.put("baselineTotalTests", baselineTotalTests);
+        summary.put("recompilationErrors", recompilationErrors);
+        summary.put("testFailures", testFailures);
+        FileUtils.write(summaryFile, summary.toString(2) + "\n", StandardCharsets.UTF_8, false);
+
+        System.out.println("WholeProject " + projectName + " [" + dc.getName() + "] " +
+                "classes: " + classes.size() +
+                ", missing: " + missingDecompilations +
+                ", recompilationErrors: " + recompilationErrors +
+                ", testFailures: " + testFailures + "/" + baselineTotalTests);
     }
 
     public boolean compile(File dir, boolean clean) {
@@ -353,7 +414,7 @@ public class Project {
     private int measureBaselineTotalTests() {
         File surefireDir = new File(workingDir, "target/surefire-reports");
         FileUtils.deleteQuietly(surefireDir);
-        invokeTest(workingDir, "*");
+        invokeMavenGoal(workingDir, "test", "*");
         int total = parseSurefireTotalTests(surefireDir);
         FileUtils.deleteQuietly(surefireDir);
         return total;
@@ -366,7 +427,7 @@ public class Project {
         }
         File surefireDir = new File(workingDir, "target/surefire-reports");
         FileUtils.deleteQuietly(surefireDir);
-        boolean exitZero = invokeTest(workingDir, testFilter);
+        boolean exitZero = invokeMavenGoal(workingDir, "surefire:test", testFilter);
         if (!surefireDir.exists()) {
             return exitZero ? 0 : Math.max(1, baselineTotalTests);
         }
@@ -377,13 +438,13 @@ public class Project {
         return failures;
     }
 
-    private boolean invokeTest(File dir, String testFilter) {
+    private boolean invokeMavenGoal(File dir, String goal, String testFilter) {
         File pomFile = new File(dir, "pom.xml");
         InvocationRequest request = new DefaultInvocationRequest();
         request.setBatchMode(true);
         request.addShellEnvironment("MAVEN_ARGS", "-ntp");
         request.setPomFile(pomFile);
-        request.setGoals(Collections.singletonList("surefire:test"));
+        request.setGoals(Collections.singletonList(goal));
         request.setTimeoutInSeconds(testExecutionTimeOut);
 
         Properties properties = new Properties();

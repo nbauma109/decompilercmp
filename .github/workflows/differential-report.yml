@@ -77,7 +77,7 @@ jobs:
           PROJECTS="dctest DiskLruCache mimecraft javapoet jsoup commons-codec commons-lang commons-collections commons-imaging joda-time scribejava spark junit4 Bukkit"
           for p in $PROJECTS; do
             if [ -d "repos/$p" ]; then
-              timeout 300 java -cp core/target/decompiler-cmp-2.0.0-SNAPSHOT-jar-with-dependencies.jar se.kth.DecompilerComparator -p "repos/$p" -d "${{ matrix.decompiler }}" -j javac -o report-head || true
+              timeout 300 java -cp core/target/decompiler-cmp-2.0.0-SNAPSHOT-jar-with-dependencies.jar se.kth.DecompilerComparator -p "repos/$p" -d "${{ matrix.decompiler }}" -j javac -w -o report-head || true
             fi
           done
 
@@ -95,7 +95,7 @@ jobs:
           PROJECTS="dctest DiskLruCache mimecraft javapoet jsoup commons-codec commons-lang commons-collections commons-imaging joda-time scribejava spark junit4 Bukkit"
           for p in $PROJECTS; do
             if [ -d "repos/$p" ]; then
-              timeout 300 java -cp core/target/decompiler-cmp-2.0.0-SNAPSHOT-jar-with-dependencies.jar se.kth.DecompilerComparator -p "repos/$p" -d "${{ matrix.decompiler }}" -j javac -o report-base || true
+              timeout 300 java -cp core/target/decompiler-cmp-2.0.0-SNAPSHOT-jar-with-dependencies.jar se.kth.DecompilerComparator -p "repos/$p" -d "${{ matrix.decompiler }}" -j javac -w -o report-base || true
             fi
           done
 
