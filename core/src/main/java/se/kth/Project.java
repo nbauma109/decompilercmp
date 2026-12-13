@@ -119,8 +119,8 @@ public class Project {
         // mvn compile original
         compile(originalDir, true);
 
-        // read classpath
-        buildClassPath(originalDir);
+        // read classpath (write classpath.txt in workingDir so originalDir stays clean for rat-check)
+        buildClassPath(workingDir);
 
         // measure baseline total test count (also compiles tests once)
         baselineTotalTests = measureBaselineTotalTests();
@@ -215,7 +215,7 @@ public class Project {
         FileUtils.copyDirectory(originalDir, workingDir);
 
         compile(originalDir, true);
-        buildClassPath(originalDir);
+        buildClassPath(workingDir);
         baselineTotalTests = measureBaselineTotalTests();
 
         int missingDecompilations = 0;
@@ -287,6 +287,7 @@ public class Project {
 
         Properties properties = new Properties();
         properties.setProperty("maven.compiler.compilerId", compilerId);
+        properties.setProperty("rat.skip", "true");
         if ("javac".equals(compilerId)) {
             properties.setProperty("maven.compiler.compilerArgs", "-Xmaxerrs,10000,-XDcompilePolicy=simple,-XDshould-stop.ifError=FLOW");
         }
@@ -318,6 +319,7 @@ public class Project {
 
         Properties properties = new Properties();
         properties.setProperty("maven.compiler.compilerId", compilerId);
+        properties.setProperty("rat.skip", "true");
         request.setProperties(properties);
 
         request.getOutputHandler(System.out::println);
@@ -704,7 +706,7 @@ public class Project {
         List<String> result = new LinkedList<>();
         try (Stream<Path> walk = Files.walk(Paths.get(srcDir.toURI()))) {
             result = walk.map(Path::toString)
-                    .filter(f -> f.endsWith(".java"))
+                    .filter(f -> f.endsWith(".java") && !f.endsWith("package-info.java"))
                     .map(s -> s.replace(srcDir.getAbsolutePath() + "/", "").replace(".java", ""))
                     .collect(Collectors.toList());
         } catch (IOException e) {

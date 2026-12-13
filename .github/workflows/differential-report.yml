@@ -11,6 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       decompilers: ${{ steps.detect.outputs.decompilers }}
+      projects: ${{ steps.detect.outputs.projects }}
       has_decompilers: ${{ steps.detect.outputs.has_decompilers }}
       base_sha: ${{ steps.detect.outputs.base_sha }}
     steps:
@@ -28,6 +29,7 @@ jobs:
           CHANGED_FILES=$(git diff --name-only "$BASE_SHA" "${{ github.event.pull_request.head.sha }}")
           DECOMPILERS_JSON=$(python3 scripts/differential_report.py detect --json $CHANGED_FILES)
           echo "decompilers=$DECOMPILERS_JSON" >> "$GITHUB_OUTPUT"
+          echo 'projects=["dctest","DiskLruCache","mimecraft","javapoet","jsoup","commons-codec","commons-lang","commons-collections","commons-imaging","joda-time","scribejava","spark","junit4","Bukkit"]' >> "$GITHUB_OUTPUT"
           if [ "$DECOMPILERS_JSON" = "[]" ]; then
             echo "has_decompilers=false" >> "$GITHUB_OUTPUT"
           else
@@ -39,12 +41,13 @@ jobs:
   benchmark:
     needs: prepare
     if: needs.prepare.outputs.has_decompilers == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         decompiler: ${{ fromJson(needs.prepare.outputs.decompilers) }}
+        project: ${{ fromJson(needs.prepare.outputs.projects) }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -95,25 +98,31 @@ jobs:
           echo "DECOMPILER_JAVA=$JAVA_HOME_25_X64/bin/java" >> "$GITHUB_ENV"
           echo "TARGET_JAVA_HOME=$JAVA_HOME_8_X64" >> "$GITHUB_ENV"
 
+      - name: Install python2.7 for Krakatau
+        if: matrix.decompiler == 'Krakatau'
+        run: |
+          sudo apt-get update && sudo apt-get install -y python2.7
+
+      - name: Initialize OSS test project
+        run: |
+          if [ "${{ matrix.project }}" != "dctest" ]; then
+            ENTRY=$(jq -c --arg p "${{ matrix.project }}" '.[] | select(.repo == $p)' repo-resources/spoon-bench.json)
+            URL=$(echo "$ENTRY" | jq -r '.url')
+            COMMIT=$(echo "$ENTRY" | jq -r '.commit')
+            mkdir -p repos
+            git clone "$URL" "repos/${{ matrix.project }}"
+            git -C "repos/${{ matrix.project }}" reset --hard "$COMMIT"
+          fi
+
       - name: Build PR head
         run: mvn -ntp clean package -DskipTests -B -q
-
-      - name: Initialize OSS test projects
-        run: |
-          sudo apt-get update && sudo apt-get install -y jq python2.7 || true
-          bash scripts/init.sh repo-resources/spoon-bench.json
 
       - name: Run PR head benchmark
         env:
           MAVEN_ARGS: -ntp
         run: |
           mkdir -p report-head
-          PROJECTS="dctest DiskLruCache mimecraft javapoet jsoup commons-codec commons-lang commons-collections commons-imaging joda-time scribejava spark junit4 Bukkit"
-          for p in $PROJECTS; do
-            if [ -d "repos/$p" ]; then
-              timeout 300 "$JAVA_HOME_17_X64/bin/java" -cp core/target/decompiler-cmp-2.0.0-SNAPSHOT-jar-with-dependencies.jar se.kth.DecompilerComparator -p "repos/$p" -d "${{ matrix.decompiler }}" -j javac -w -o report-head || true
-            fi
-          done
+          "$JAVA_HOME_17_X64/bin/java" -cp core/target/decompiler-cmp-2.0.0-SNAPSHOT-jar-with-dependencies.jar se.kth.DecompilerComparator -p "repos/${{ matrix.project }}" -d "${{ matrix.decompiler }}" -j javac -w -o report-head || true
 
       - name: Build base commit (JDK 25)
         run: |
@@ -126,17 +135,12 @@ jobs:
           MAVEN_ARGS: -ntp
         run: |
           mkdir -p report-base
-          PROJECTS="dctest DiskLruCache mimecraft javapoet jsoup commons-codec commons-lang commons-collections commons-imaging joda-time scribejava spark junit4 Bukkit"
-          for p in $PROJECTS; do
-            if [ -d "repos/$p" ]; then
-              timeout 300 "$JAVA_HOME_17_X64/bin/java" -cp core/target/decompiler-cmp-2.0.0-SNAPSHOT-jar-with-dependencies.jar se.kth.DecompilerComparator -p "repos/$p" -d "${{ matrix.decompiler }}" -j javac -w -o report-base || true
-            fi
-          done
+          "$JAVA_HOME_17_X64/bin/java" -cp core/target/decompiler-cmp-2.0.0-SNAPSHOT-jar-with-dependencies.jar se.kth.DecompilerComparator -p "repos/${{ matrix.project }}" -d "${{ matrix.decompiler }}" -j javac -w -o report-base || true
 
-      - name: Upload per-decompiler reports
+      - name: Upload per-project report
         uses: actions/upload-artifact@v4
         with:
-          name: reports-${{ matrix.decompiler }}
+          name: reports-${{ matrix.decompiler }}-${{ matrix.project }}
           path: |
             report-base
             report-head
@@ -148,7 +152,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download all per-decompiler reports
+      - name: Download all benchmark reports
         uses: actions/download-artifact@v4
         with:
           pattern: reports-*

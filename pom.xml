@@ -24,6 +24,7 @@
         <module>decompilers/procyon-nbauma109</module>
         <module>decompilers/jadx</module>
         <module>decompilers/fernflower</module>
+        <module>decompilers/vineflower</module>
         <module>decompilers/jd-core-v0</module>
         <module>decompilers/jd-core-v0-nbauma109</module>
         <module>decompilers/jd-core</module>
