@@ -78,12 +78,17 @@ def generate_markdown(decompiler, base_dir, head_dir):
     total_head_fail = 0
 
     for proj in projects:
-        b = base_map.get(proj, {})
-        h = head_map.get(proj, {})
-        b_err = b.get("recompilationErrors", 0)
-        h_err = h.get("recompilationErrors", 0)
-        b_fail = b.get("testFailures", 0)
-        h_fail = h.get("testFailures", 0)
+        b = base_map.get(proj)
+        h = head_map.get(proj)
+        if b is None or h is None:
+            missing_side = "base" if b is None else "head"
+            lines.append(f"| `{proj}` | ⚠️ missing {missing_side} | ⚠️ missing {missing_side} |")
+            continue
+
+        b_err = b["recompilationErrors"]
+        h_err = h["recompilationErrors"]
+        b_fail = b["testFailures"]
+        h_fail = h["testFailures"]
 
         total_base_err += b_err
         total_head_err += h_err

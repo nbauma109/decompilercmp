@@ -56,7 +56,7 @@ jobs:
         run: echo "DECOMPILER_JAVA=$JAVA_HOME/bin/java" >> "$GITHUB_ENV"
 
       - name: Build PR head
-        run: mvn -ntp package -DskipTests -B -q
+        run: mvn -ntp clean package -DskipTests -B -q
 
       - name: Set up JDK 17 (for core & OSS target projects)
         uses: actions/setup-java@v4
@@ -85,7 +85,7 @@ jobs:
         run: |
           git checkout "${{ github.event.pull_request.base.sha }}"
           git submodule update --init --recursive
-          JAVA_HOME="$JAVA_HOME_25_X64" PATH="$JAVA_HOME_25_X64/bin:$PATH" mvn -ntp package -DskipTests -B -q
+          JAVA_HOME="$JAVA_HOME_25_X64" PATH="$JAVA_HOME_25_X64/bin:$PATH" mvn -ntp clean package -DskipTests -B -q
 
       - name: Run base benchmark
         env:
