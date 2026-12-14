@@ -420,9 +420,13 @@ public class Project {
 
             int diagnosticCount = 0;
             int summaryCount = -1;
+            List<String> outputLines = new ArrayList<>();
             try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
                 String line;
                 while ((line = br.readLine()) != null) {
+                    if (outputLines.size() < 200) {
+                        outputLines.add(line);
+                    }
                     if (line.contains(": error: ")) {
                         diagnosticCount++;
                     }
@@ -435,6 +439,9 @@ public class Project {
             int exitCode = p.waitFor();
             if (exitCode == 0) {
                 return 0;
+            }
+            for (String outLine : outputLines) {
+                System.err.println(outLine);
             }
             if (summaryCount >= 0) {
                 return Math.max(1, summaryCount);
