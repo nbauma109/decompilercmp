@@ -45,7 +45,7 @@ install_maven_repo_and_rebuild() {
   local repo_dir="$4"
   local build_java_home="${5:-$JAVA_HOME}"
 
-  JAVA_HOME="$build_java_home" mvn -ntp -f "$repo_dir/pom.xml" install -DskipTests -Dgpg.skip=true -B -q
+  JAVA_HOME="$build_java_home" mvn -ntp -f "$repo_dir/pom.xml" install -DskipTests -Dgpg.skip=true -Dmaven.javadoc.skip=true -B -q
   local actual_group ver
   actual_group=$(JAVA_HOME="$build_java_home" mvn -ntp -f "$repo_dir/pom.xml" help:evaluate -Dexpression=project.groupId -q -DforceStdout)
   ver=$(JAVA_HOME="$build_java_home" mvn -ntp -f "$repo_dir/pom.xml" help:evaluate -Dexpression=project.version -q -DforceStdout)
@@ -84,7 +84,7 @@ case "$DECOMPILER" in
     ;;
   JADX)
     git clone --depth 1 https://github.com/skylot/jadx.git "$WORKDIR/repo"
-    (cd "$WORKDIR/repo" && JADX_VERSION="dev-master" ./gradlew :jadx-core:publishToMavenLocal :jadx-plugins:jadx-java-input:publishToMavenLocal -x test --no-daemon -q)
+    (cd "$WORKDIR/repo" && JADX_VERSION="dev-master" ./gradlew publishToMavenLocal -x test --no-daemon -q)
     mvn -ntp -pl decompilers/jadx clean package -DskipTests -Dversion.jadx=dev-master -B -q
     ;;
   Fernflower)
@@ -109,10 +109,8 @@ case "$DECOMPILER" in
     install_maven_repo_and_rebuild "jd-core-v0-nbauma109" "io.github.nbauma109" "jd-core-v0" "$WORKDIR/repo" "$JAVA_HOME"
     ;;
   JD-Core-1.1.3)
-    git clone --depth 1 https://github.com/java-decompiler/jd-core.git "$WORKDIR/repo"
-    (cd "$WORKDIR/repo" && JAVA_HOME="${JAVA_HOME_8_X64:-${TARGET_JAVA_HOME:-$JAVA_HOME}}" bash ./gradlew jar --no-daemon -q)
-    JAR=$(find "$WORKDIR/repo/build/libs" -maxdepth 1 -name 'jd-core-*.jar' ! -name '*-sources*' | head -n1)
-    install_and_rebuild "jd-core" "com.github.java-decompiler" "jd-core" "$JAR"
+    # java-decompiler/jd-core is archived at v1.1.3 (2020) and its build.gradle relies on dead JCenter.
+    :
     ;;
   JD-Core-nbauma109)
     git clone --depth 1 https://github.com/nbauma109/jd-core.git "$WORKDIR/repo"
