@@ -10,6 +10,10 @@ import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 public class Main {
     public static void main(String[] args) throws Exception {
@@ -27,6 +31,14 @@ public class Main {
                 ? new File(inPath.substring(0, inPath.length() - suffix.length()))
                 : in.getParentFile();
 
+        List<File> cpEntries = new ArrayList<>();
+        for (int i = 3; i < args.length; i++) {
+            File f = new File(args[i]);
+            if (f.exists()) {
+                cpEntries.add(f);
+            }
+        }
+
         Loader loader = new Loader() {
             private File resolve(String s) {
                 return s.startsWith("/") ? new File(s) : new File(inBase, s + ".class");
@@ -35,17 +47,61 @@ public class Main {
             @Override
             public byte[] load(String s) throws LoaderException {
                 File file = resolve(s);
-                try {
-                    return Files.readAllBytes(file.toPath());
-                } catch (IOException e) {
-                    throw new LoaderException("'" + file.getAbsolutePath() + "' not found.");
+                if (file.exists() && file.isFile()) {
+                    try {
+                        return Files.readAllBytes(file.toPath());
+                    } catch (IOException e) {
+                        throw new LoaderException("'" + file.getAbsolutePath() + "' not found.");
+                    }
                 }
+                String entryName = s + ".class";
+                for (File cp : cpEntries) {
+                    if (cp.isDirectory()) {
+                        File f = new File(cp, entryName);
+                        if (f.exists() && f.isFile()) {
+                            try {
+                                return Files.readAllBytes(f.toPath());
+                            } catch (IOException e) {
+                                throw new LoaderException("'" + f.getAbsolutePath() + "' not found.");
+                            }
+                        }
+                    } else if (cp.isFile()) {
+                        try (ZipFile zip = new ZipFile(cp)) {
+                            ZipEntry entry = zip.getEntry(entryName);
+                            if (entry != null) {
+                                return zip.getInputStream(entry).readAllBytes();
+                            }
+                        } catch (IOException e) {
+                            throw new LoaderException("Failed reading '" + cp.getAbsolutePath() + "'.");
+                        }
+                    }
+                }
+                throw new LoaderException("'" + s + "' not found.");
             }
 
             @Override
             public boolean canLoad(String s) {
                 File file = resolve(s);
-                return file.exists() && file.isFile();
+                if (file.exists() && file.isFile()) {
+                    return true;
+                }
+                String entryName = s + ".class";
+                for (File cp : cpEntries) {
+                    if (cp.isDirectory()) {
+                        File f = new File(cp, entryName);
+                        if (f.exists() && f.isFile()) {
+                            return true;
+                        }
+                    } else if (cp.isFile()) {
+                        try (ZipFile zip = new ZipFile(cp)) {
+                            if (zip.getEntry(entryName) != null) {
+                                return true;
+                            }
+                        } catch (IOException ignored) {
+                        }
+                    }
+                }
+                return false;
             }
         };
 
