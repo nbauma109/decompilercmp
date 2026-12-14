@@ -45,18 +45,9 @@ install_maven_repo_and_rebuild() {
   local repo_dir="$4"
   local build_java_home="${5:-$JAVA_HOME}"
 
-  JAVA_HOME="$build_java_home" mvn -ntp -f "$repo_dir/pom.xml" install -DskipTests -B -q
+  JAVA_HOME="$build_java_home" mvn -ntp -f "$repo_dir/pom.xml" install -DskipTests -Dgpg.skip=true -B -q
   local ver
-  ver=$(python3 -c "
-import xml.etree.ElementTree as ET
-tree = ET.parse('${repo_dir}/pom.xml')
-ns = {'m': 'http://maven.apache.org/POM/4.0.0'}
-root = tree.getroot()
-v = root.find('m:version', ns)
-if v is None:
-    v = root.find('version')
-print(v.text.strip())
-")
+  ver=$(JAVA_HOME="$build_java_home" mvn -ntp -f "$repo_dir/pom.xml" help:evaluate -Dexpression=project.version -q -DforceStdout)
   python3 -c "
 import re
 p = 'decompilers/${module}/pom.xml'
@@ -81,28 +72,23 @@ case "$DECOMPILER" in
   Procyon-0.6.0)
     git clone --depth 1 https://github.com/mstrobel/procyon.git "$WORKDIR/repo"
     (cd "$WORKDIR/repo" && JAVA_HOME="${JAVA_HOME_8_X64:-${TARGET_JAVA_HOME:-$JAVA_HOME}}" ./gradlew :Procyon.Decompiler:jar --no-daemon -q)
-    JAR=$(find "$WORKDIR/repo/Procyon.Decompiler/build/libs" -maxdepth 1 -name '*.jar' ! -name '*-sources*' ! -name '*-javadoc*' | head -n1)
+    JAR=$(find "$WORKDIR/repo/build/Procyon.Decompiler/libs" -maxdepth 1 -name '*.jar' ! -name '*-sources*' ! -name '*-javadoc*' | head -n1)
     install_and_rebuild "procyon" "org.bitbucket.mstrobel" "procyon-compilertools" "$JAR"
     ;;
   Procyon-nbauma109)
     git clone --depth 1 https://github.com/nbauma109/procyon.git "$WORKDIR/repo"
     (cd "$WORKDIR/repo" && ./gradlew :Procyon.Decompiler:jar --no-daemon -q)
-    JAR=$(find "$WORKDIR/repo/Procyon.Decompiler/build/libs" -maxdepth 1 -name '*.jar' ! -name '*-sources*' ! -name '*-javadoc*' | head -n1)
+    JAR=$(find "$WORKDIR/repo/build/Procyon.Decompiler/libs" -maxdepth 1 -name '*.jar' ! -name '*-sources*' ! -name '*-javadoc*' | head -n1)
     install_and_rebuild "procyon-nbauma109" "com.github.nbauma109.procyon" "procyon-compilertools" "$JAR"
     ;;
   JADX)
     git clone --depth 1 https://github.com/skylot/jadx.git "$WORKDIR/repo"
-    (cd "$WORKDIR/repo" && ./gradlew :jadx-core:publishToMavenLocal :jadx-plugins:jadx-java-input:publishToMavenLocal -x test --no-daemon -q)
-    VER=$(grep -m1 "version" "$WORKDIR/repo/build.gradle.kts" | sed -E "s/.*['\"]([^'\"]+)['\"].*/\1/" || true)
-    if [ -n "$VER" ]; then
-      sed -i.bak -E "s|<version\.jadx>[^<]+</version\.jadx>|<version.jadx>${VER}</version.jadx>|" decompilers/jadx/pom.xml
-      rm -f decompilers/jadx/pom.xml.bak
-      mvn -ntp -pl decompilers/jadx clean package -DskipTests -B -q
-    fi
+    (cd "$WORKDIR/repo" && JADX_VERSION="dev-master" ./gradlew :jadx-core:publishToMavenLocal :jadx-plugins:jadx-java-input:publishToMavenLocal -x test --no-daemon -q)
+    mvn -ntp -pl decompilers/jadx clean package -DskipTests -Dversion.jadx=dev-master -B -q
     ;;
   Fernflower)
-    git clone --depth 1 https://github.com/nbauma109/fernflower-decompiler.git "$WORKDIR/repo"
-    (cd "$WORKDIR/repo" && JAVA_HOME="${JAVA_HOME_17_X64:-$JAVA_HOME}" ./gradlew jar --no-daemon -q)
+    git clone --depth 1 https://github.com/JetBrains/fernflower.git "$WORKDIR/repo"
+    (cd "$WORKDIR/repo" && ./gradlew jar --no-daemon -q)
     JAR=$(find "$WORKDIR/repo/build/libs" -maxdepth 1 -name '*.jar' ! -name '*-sources*' | head -n1)
     install_and_rebuild "fernflower" "com.jetbrains.intellij.java" "java-decompiler-engine" "$JAR"
     ;;
@@ -123,7 +109,7 @@ case "$DECOMPILER" in
     ;;
   JD-Core-1.1.3)
     git clone --depth 1 https://github.com/java-decompiler/jd-core.git "$WORKDIR/repo"
-    (cd "$WORKDIR/repo" && JAVA_HOME="${JAVA_HOME_8_X64:-${TARGET_JAVA_HOME:-$JAVA_HOME}}" ./gradlew jar --no-daemon -q)
+    (cd "$WORKDIR/repo" && JAVA_HOME="${JAVA_HOME_8_X64:-${TARGET_JAVA_HOME:-$JAVA_HOME}}" bash ./gradlew jar --no-daemon -q)
     JAR=$(find "$WORKDIR/repo/build/libs" -maxdepth 1 -name 'jd-core-*.jar' ! -name '*-sources*' | head -n1)
     install_and_rebuild "jd-core" "com.github.java-decompiler" "jd-core" "$JAR"
     ;;
