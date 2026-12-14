@@ -46,14 +46,15 @@ install_maven_repo_and_rebuild() {
   local build_java_home="${5:-$JAVA_HOME}"
 
   JAVA_HOME="$build_java_home" mvn -ntp -f "$repo_dir/pom.xml" install -DskipTests -Dgpg.skip=true -B -q
-  local ver
+  local actual_group ver
+  actual_group=$(JAVA_HOME="$build_java_home" mvn -ntp -f "$repo_dir/pom.xml" help:evaluate -Dexpression=project.groupId -q -DforceStdout)
   ver=$(JAVA_HOME="$build_java_home" mvn -ntp -f "$repo_dir/pom.xml" help:evaluate -Dexpression=project.version -q -DforceStdout)
   python3 -c "
 import re
 p = 'decompilers/${module}/pom.xml'
 s = open(p).read()
-pattern = r'(<groupId>' + re.escape('${group_id}') + r'</groupId>\s*<artifactId>' + re.escape('${artifact_id}') + r'</artifactId>\s*<version>)[^<]+(</version>)'
-s2, n = re.subn(pattern, r'\g<1>${ver}\2', s)
+pattern = r'<groupId>' + re.escape('${group_id}') + r'</groupId>(\s*<artifactId>' + re.escape('${artifact_id}') + r'</artifactId>\s*<version>)[^<]+(</version>)'
+s2, n = re.subn(pattern, r'<groupId>${actual_group}</groupId>\g<1>${ver}\2', s)
 assert n == 1, f'Expected 1 match in {p}, got {n}'
 open(p, 'w').write(s2)
 "
